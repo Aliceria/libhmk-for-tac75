@@ -6,6 +6,8 @@ I wanted Continuous Rapid Trigger and separate press and release settings on my 
 
 If hmkconf already shows **TAC75 HE PROBE** and you can't type, go straight to the keymap. I left the probe blank so I could test the switches without Windows going crazy.
 
+> If you have any questions, or need help with your own board, I don't mind answering questions or sharing information. You can message me on **Discord** at `mfys`.
+
 ![My TAC75 HE connected to hmkconf](https://raw.githubusercontent.com/Aliceria/tac75modding/main/photos/hmkconf.png)
 
 Everything below is the original libhmk README. For this board, use the TAC75 instructions above. The stock bootloader takes up the beginning of flash.

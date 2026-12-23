@@ -41,7 +41,8 @@ driver = utils.get_driver(keyboard)
 
 
 def ms_os_20_guid_def():
-    uuid = uuid4().hex.upper()
+    # Keep the Windows interface GUID stable across rebuilds of this board.
+    uuid = "6AA54C08FD71433AB7358E664295A9AB" if keyboard == "tac75he" else uuid4().hex.upper()
     guid = f"{{{uuid[:8]}-{uuid[8:12]}-{uuid[12:16]}-{uuid[16:20]}-{uuid[20:]}}}"
     guid_array = [f"U16_TO_U8S_LE('{x}')" for x in guid] + ["U16_TO_U8S_LE('\\0')"] * 2
 

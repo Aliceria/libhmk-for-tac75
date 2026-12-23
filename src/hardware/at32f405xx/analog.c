@@ -62,8 +62,15 @@ _Static_assert(M_ARRAY_SIZE(mux_select_pins) == ADC_NUM_MUX_SELECT_PINS,
 static const uint16_t mux_input_matrix[][ADC_NUM_MUX_INPUTS] =
     ADC_MUX_INPUT_MATRIX;
 
+#ifdef ADC_MUX_ONE_HOT
+// One-hot: one scan row per select line, so the matrix has exactly
+// ADC_NUM_MUX_SELECT_PINS rows (not 2^N).
+_Static_assert(M_ARRAY_SIZE(mux_input_matrix) == ADC_NUM_MUX_SELECT_PINS,
+               "one-hot: matrix rows must equal the number of select pins");
+#else
 _Static_assert(M_ARRAY_SIZE(mux_input_matrix) == (1 << ADC_NUM_MUX_SELECT_PINS),
                "Invalid number of multiplexer select pins");
+#endif
 #endif
 
 #if ADC_NUM_RAW_INPUTS > 0
@@ -139,6 +146,12 @@ void analog_init(void) {
 
     gpio_bits_write(mux_select_ports[i], mux_select_pins[i], TRUE);
   }
+#ifdef ADC_MUX_ONE_HOT
+  // One-hot: start on row 0 (only the first select line driven high).
+  for (uint32_t i = 0; i < ADC_NUM_MUX_SELECT_PINS; i++)
+    gpio_bits_write(mux_select_ports[i], mux_select_pins[i],
+                    (confirm_state)(i == 0));
+#endif
 #endif
 
 #if ADC_NUM_RAW_INPUTS > 0
@@ -252,6 +265,17 @@ void DMA1_Channel1_IRQHandler(void) {
 #endif
 
 #if ADC_NUM_MUX_INPUTS > 0
+#ifdef ADC_MUX_ONE_HOT
+    // One-hot: advance through rows 0..N-1, driving exactly one select line high.
+    current_mux_channel++;
+    if (current_mux_channel >= ADC_NUM_MUX_SELECT_PINS)
+      current_mux_channel = 0;
+    adc_initialized |= (current_mux_channel == 0);
+
+    for (uint32_t i = 0; i < ADC_NUM_MUX_SELECT_PINS; i++)
+      gpio_bits_write(mux_select_ports[i], mux_select_pins[i],
+                      (confirm_state)(i == current_mux_channel));
+#else
     current_mux_channel =
         (current_mux_channel + 1) & ((1 << ADC_NUM_MUX_SELECT_PINS) - 1);
     // We initialize all the ADC values when we have gone through all the
@@ -262,6 +286,7 @@ void DMA1_Channel1_IRQHandler(void) {
     for (uint32_t i = 0; i < ADC_NUM_MUX_SELECT_PINS; i++)
       gpio_bits_write(mux_select_ports[i], mux_select_pins[i],
                       (confirm_state)((current_mux_channel >> i) & 1));
+#endif
 
     // Delay to allow the multiplexer outputs to settle
     tmr_counter_enable(TMR6, TRUE);

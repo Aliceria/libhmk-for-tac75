@@ -197,6 +197,10 @@ void board_init(void) {
     board_bootloader_jump();
   }
 
+#ifdef TAC75_APP_BASE
+  SCB->VTOR = TAC75_APP_BASE;
+#endif
+
   // Configure NVIC priority group
   nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 

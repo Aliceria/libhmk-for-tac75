@@ -59,5 +59,11 @@ if __name__ == "__main__":
         "upload_protocol": "dfu",
     }
 
+    if keyboard == "tac75he":
+        settings = pio_config[f"env:{keyboard}"]
+        settings["board_build.ldscript"] = "linker/at32f405xc_app.ld"
+        # Dependencies are installed explicitly when preparing this build.
+        settings["extra_scripts"] = "\n".join(extra_scripts[1:])
+
     with open("platformio.ini", "w") as f:
         pio_config.write(f)

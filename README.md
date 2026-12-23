@@ -1,3 +1,17 @@
+# Akko TAC75 HE running libhmk
+
+I wanted Continuous Rapid Trigger and separate press and release settings on my TAC75 HE. I got it working, but getting there cost me half my keyboard for a while. I put the exact firmware I ended up using here so you can skip that part.
+
+**[Start with my photos and wiring guide](https://github.com/Aliceria/tac75modding)** · [Firmware I used](firmware/tac75he/README.md) · [How I mapped the keys](https://github.com/Aliceria/tac75modding/blob/main/docs/keymap.md)
+
+If hmkconf already shows **TAC75 HE PROBE** and you can't type, go straight to the keymap. I left the probe blank so I could test the switches without Windows going crazy.
+
+![My TAC75 HE connected to hmkconf](https://raw.githubusercontent.com/Aliceria/tac75modding/main/photos/hmkconf.png)
+
+Everything below is the original libhmk README. For this board, use the TAC75 instructions above. The stock bootloader takes up the beginning of flash.
+
+---
+
 # libhmk
 
 This repository contains libraries for building a Hall-effect keyboard firmware.

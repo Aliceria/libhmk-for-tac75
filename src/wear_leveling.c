@@ -31,6 +31,12 @@ typedef enum {
 // The write log starts after the CRC32 checksum.
 #define WL_LOG_START_ADDR (WL_CRC_ADDR + 4)
 
+// The packed header takes two bytes on small stores and three on large
+// stores. Keep the on-flash format compatible with existing readers.
+#define WL_INLINE_BYTES (sizeof(uint32_t) - offsetof(wl_log_entry_t, fields.data))
+_Static_assert(WL_INLINE_BYTES == 1 || WL_INLINE_BYTES == 2,
+               "Unexpected write log layout");
+
 uint8_t wl_cache[WL_VIRTUAL_SIZE];
 
 static uint32_t starting_sector;
@@ -180,17 +186,24 @@ static wear_leveling_status_t wear_leveling_replay_log(void) {
       break;
     }
 
-    if (entry.fields.len > 2) {
+    uint32_t data_len = entry.fields.len;
+    if (data_len > 2) {
       // More data in the second word
-      if (!wear_leveling_flash_read(addr, &entry.raw[1], 1)) {
+      if (addr >= WL_BACKING_STORE_SIZE ||
+          !wear_leveling_flash_read(addr, &entry.raw[1], 1)) {
         status = WL_STATUS_FAILED;
         break;
       }
       addr += 4;
+    } else if (data_len > WL_INLINE_BYTES) {
+      // Older large-store firmware wrote a two-byte update in one word.
+      // Only the first byte exists. Keep the previous second byte instead
+      // of copying stale stack data or consuming the next log entry.
+      data_len = WL_INLINE_BYTES;
     }
 
     // Update the cache with the entry
-    memcpy(wl_cache + entry.fields.addr, entry.fields.data, entry.fields.len);
+    memcpy(wl_cache + entry.fields.addr, entry.fields.data, data_len);
   }
 
   write_address = addr;
@@ -218,7 +231,11 @@ wear_leveling_write_raw(uint32_t addr, const void *buf, uint32_t len) {
   const uint8_t *buf8 = buf;
 
   while (len > 0) {
-    const uint32_t write_len = M_MIN(len, WL_MAX_BYTES_PER_ENTRY);
+    uint32_t write_len = M_MIN(len, WL_MAX_BYTES_PER_ENTRY);
+    // A length of two must stay a one-word record for legacy readers.
+    // Split that tail into two single-byte records on large stores.
+    if (write_len == 2 && WL_INLINE_BYTES == 1)
+      write_len = 1;
     wl_log_entry_t entry = {0};
 
     entry.fields.addr = addr;

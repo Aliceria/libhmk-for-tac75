@@ -4,6 +4,8 @@ I wanted Continuous Rapid Trigger and separate press and release settings on my 
 
 **[Start with my photos and wiring guide](https://github.com/Aliceria/tac75modding)** · [Firmware I used](firmware/tac75he/README.md) · [How I mapped the keys](https://github.com/Aliceria/tac75modding/blob/main/docs/keymap.md)
 
+**If it starts typing by itself after a restart, unplug it.** Mine did that with the right keymap. [Here's what happened and what I changed](firmware/tac75he/README.md#why-i-made-a-second-build). I'm using [probe_usb_rest.bin](firmware/tac75he/probe_usb_rest.bin) now.
+
 If hmkconf already shows **TAC75 HE PROBE** and you can't type, go straight to the keymap. I left the probe blank so I could test the switches without Windows going crazy.
 
 > If you have any questions, or need help with your own board, I don't mind answering questions or sharing information. You can message me on **Discord** at `mfys`.

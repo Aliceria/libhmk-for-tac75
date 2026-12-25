@@ -19,6 +19,9 @@
 #include "eeconfig.h"
 #include "hardware/hardware.h"
 #include "lib/bitmap.h"
+#if defined(MATRIX_USB_SETTLE_MS)
+#include "tusb.h"
+#endif
 
 // Exponential moving average (EMA) filter
 #define EMA(x, y)                                                              \
@@ -57,10 +60,18 @@ void matrix_recalibrate(bool reset_bottom_out_threshold) {
   }
 
   for (uint32_t i = 0; i < NUM_KEYS; i++) {
-    key_matrix[i].adc_filtered = eeconfig->calibration.initial_rest_value;
-    key_matrix[i].adc_rest_value = eeconfig->calibration.initial_rest_value;
-    key_matrix[i].adc_bottom_out_value =
-        matrix_bottom_out_value(i, eeconfig->calibration.initial_rest_value);
+    uint16_t seed = eeconfig->calibration.initial_rest_value;
+#if defined(MATRIX_REST_SEED_FROM_ADC)
+    // The old log could replay 2400 as a value below every resting key.
+    // A seed below the sensor never recovers in a minimum-only calibration.
+    // Cap the fallback at the board default so floating channels stay high.
+    const eeconfig_calibration_t defaults = DEFAULT_CALIBRATION;
+    if (seed < defaults.initial_rest_value)
+      seed = M_MAX(seed, M_MIN(matrix_analog_read(i), defaults.initial_rest_value));
+#endif
+    key_matrix[i].adc_filtered = seed;
+    key_matrix[i].adc_rest_value = seed;
+    key_matrix[i].adc_bottom_out_value = matrix_bottom_out_value(i, seed);
     key_matrix[i].distance = 0;
     key_matrix[i].extremum = 0;
     key_matrix[i].key_dir = KEY_DIR_INACTIVE;
@@ -71,6 +82,10 @@ void matrix_recalibrate(bool reset_bottom_out_threshold) {
   // during the scan process.
   const uint32_t calibration_start = timer_read();
   while (timer_elapsed(calibration_start) < MATRIX_CALIBRATION_DURATION) {
+#if defined(MATRIX_USB_SETTLE_MS)
+    // Pump TinyUSB, leaving queued configuration commands for the main loop.
+    tud_task();
+#endif
     // Run the analog task to possibly update the ADC values
     analog_task();
 

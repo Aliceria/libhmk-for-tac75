@@ -39,7 +39,9 @@ int main(void) {
 
   // Initialize the core modules
   analog_init();
+#if !defined(MATRIX_USB_SETTLE_MS)
   matrix_init();
+#endif
   hid_init();
   deferred_action_init();
   advanced_key_init();
@@ -48,6 +50,20 @@ int main(void) {
   command_init();
 
   tud_init(BOARD_TUD_RHPORT);
+
+#if defined(MATRIX_USB_SETTLE_MS)
+  // Keep servicing enumeration but don't send keys until we've measured
+  // the sensors under the same USB load they'll see during normal use.
+  do {
+    while (!tud_ready())
+      tud_task();
+    const uint32_t start = timer_read();
+    while (tud_ready() && timer_elapsed(start) < MATRIX_USB_SETTLE_MS)
+      tud_task();
+    if (tud_ready())
+      matrix_init();
+  } while (!tud_ready());
+#endif
 
   while (1) {
     tud_task();
